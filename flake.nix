@@ -44,7 +44,7 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
 
     # OpenAI Codex CLI release binaries with a dedicated Cachix cache.
-    codex-cli-nix.url = "github:sadjow/codex-cli-nix/6d6ef45c0f3b694473aaeadd4dde7fbe684f5308";
+    codex-cli-nix.url = "github:sadjow/codex-cli-nix/230352463484f8a8e7fd1417c98721bf65fe63c3";
 
     # Temporary external integrations live in integrations/staging until their
     # public interfaces have stabilized.
