@@ -7,10 +7,12 @@ multiplexer (Superlogical, closed beta).
 
 - `init.lua`: the keybindings file. Rex reads it and never writes it.
 
-  By default it is installed at `~/.config/rex/init.lua` as a read-only store
+  Every host deploys the same file, so the behavior is the same everywhere. By
+  default it is installed at `~/.config/rex/init.lua` as a read-only store
   symlink, which is the path Rex uses on macOS and Linux. Set
   `my.terminal.rex.configPath` to install a regular file elsewhere, such as
-  `%APPDATA%\rex\init.lua` for the Windows app.
+  `%APPDATA%\rex\init.lua` for the Windows app, which cannot follow a symlink
+  through `\\wsl.localhost`.
 
 - Optional activation hooks, only when `my.terminal.rex.cli.command` is found
   on `PATH`:
@@ -67,10 +69,19 @@ built-in tmux vi keys.
 
 ## Input method
 
-`ctrl+a` selects the English (US) layout before it opens the prefix mode,
-mirroring `terminal.tmux.inputMethod` on macOS. The switch uses
-[im-select](https://github.com/daipeihust/im-select), whose Windows build is
-not packaged here; install the x64 executable by hand:
+`ctrl+a` selects the English (US) layout before it opens the prefix mode, on
+macOS and on Windows alike, mirroring `terminal.tmux.inputMethod` on macOS. The
+switch uses [im-select](https://github.com/daipeihust/im-select), which is
+optional: `init.lua` skips the switch when it cannot find the executable, so the
+prefix keeps working without it.
+
+On macOS, install im-select with `brew install im-select` or from nixpkgs.
+`init.lua` looks for `/opt/homebrew/bin/im-select`, `/usr/local/bin/im-select`,
+`~/.nix-profile/bin/im-select`, and `/run/current-system/sw/bin/im-select`, then
+selects `com.apple.keylayout.ABC`. No console window appears, so it runs the
+executable directly.
+
+The Windows build is not packaged here; install the x64 executable by hand:
 
 ```sh
 mkdir -p /mnt/c/Users/<windows-user>/bin
@@ -78,22 +89,21 @@ curl -L -o /mnt/c/Users/<windows-user>/bin/im-select.exe \
   https://github.com/daipeihust/im-select/raw/master/win/out/x64/im-select.exe
 ```
 
-`init.lua` looks for `%USERPROFILE%\bin\im-select.exe` while it loads and skips
-the switch when the file is absent, so the prefix keeps working without it.
-Layouts are named by Windows locale id: `1033` is English (US) and `2052` is
-Chinese (Simplified). Only English is selected; switching back stays with the
-user's usual input method shortcut.
+`init.lua` looks for `%USERPROFILE%\bin\im-select.exe` while it loads. Windows
+layouts are named by locale id: `1033` is English (US) and `2052` is Chinese
+(Simplified). Only English is selected; switching back stays with the user's
+usual input method shortcut.
 
 The switch runs through `rex.exec.start` with `detach = true` instead of
 `rex.exec`: waiting for the process costs about two seconds on Windows, which
 would delay the prefix mode. The mode therefore opens at once and the layout
 follows a moment later.
 
-`im-select.exe` is a console program, and starting one from Rex allocates a
-console window that takes focus away from the client. `init.lua` therefore
-writes `%USERPROFILE%\bin\rex-im-select.vbs` while it loads, and runs it with
-`wscript.exe`: the script starts im-select with a hidden window, and wscript
-itself is a GUI program, so no console appears.
+On Windows, `im-select.exe` is a console program, and starting one from Rex
+allocates a console window that takes focus away from the client. `init.lua`
+therefore writes `%USERPROFILE%\bin\rex-im-select.vbs` while it loads, and runs
+it with `wscript.exe`: the script starts im-select with a hidden window, and
+wscript itself is a GUI program, so no console appears.
 
 ## Windows app shortcuts
 

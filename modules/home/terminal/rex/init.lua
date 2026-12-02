@@ -2,36 +2,81 @@
 -- Rex: tmux-like keybindings
 -- Prefix: Ctrl+A opens the "prefix" mode for one shortcut, like tmux.
 --
--- Keep this file platform-neutral. Copy mode keeps Rex's built-in tmux vi keys;
--- prefix+[ only enters it.
+-- Keep this file platform-neutral: the same file is deployed on macOS and, from
+-- WSL, to the Windows app, so behavior must not depend on the host that
+-- installs it. Only reaching the input method differs between them, and that is
+-- resolved while the file loads.
+--
+-- Copy mode keeps Rex's built-in tmux vi keys; prefix+[ only enters it.
 
 -- tmux parity: select the English (US) layout when the prefix opens, so an
 -- input method cannot swallow the key that follows. im-select is optional; a
--- host without it still gets a working prefix. The Windows build is installed
--- by hand at %USERPROFILE%\bin\im-select.exe.
+-- machine without it still gets a working prefix.
 --
--- im-select is a console program, and starting one from Rex allocates a console
--- window that steals focus from the client. A hidden launcher script started by
--- wscript.exe, which is a GUI program, avoids that window.
-local imSelect
-local imHelper
+-- The switch is fire-and-forget: waiting for the process costs about two
+-- seconds on Windows, which would delay the prefix mode.
+local switchToEnglish
 do
-  local home = os.getenv("USERPROFILE")
-  if home then
-    local candidate = home .. "\\bin\\im-select.exe"
-    local file = io.open(candidate, "rb")
+  local function readable(path)
+    local file = io.open(path, "rb")
     if file then
       file:close()
-      imSelect = candidate
-      imHelper = home .. "\\bin\\rex-im-select.vbs"
-      local script = io.open(imHelper, "w")
+      return true
+    end
+    return false
+  end
+
+  local function firstReadable(paths)
+    for _, path in ipairs(paths) do
+      if readable(path) then
+        return path
+      end
+    end
+  end
+
+  local detached = {
+    stdout = false,
+    stderr = false,
+    detach = true,
+  }
+
+  if package.config:sub(1, 1) == "\\" then
+    -- Windows: im-select.exe takes a locale id and is not packaged here, so the
+    -- module README documents installing it at %USERPROFILE%\bin.
+    --
+    -- im-select is a console program, and starting one from Rex allocates a
+    -- console window that steals focus from the client. A hidden launcher
+    -- script started by wscript.exe, which is a GUI program, avoids that
+    -- window.
+    local home = os.getenv("USERPROFILE")
+    local imSelect = home and firstReadable({ home .. "\\bin\\im-select.exe" })
+    if imSelect then
+      local helper = home .. "\\bin\\rex-im-select.vbs"
+      local script = io.open(helper, "w")
       if script then
         script:write(
           'CreateObject("WScript.Shell").Run """' .. imSelect .. '"" 1033", 0, False\r\n'
         )
         script:close()
-      else
-        imHelper = nil
+        switchToEnglish = function()
+          rex.exec.start({ "wscript.exe", helper }, detached)
+        end
+      end
+    end
+  else
+    -- macOS: im-select takes a layout id. It comes from Homebrew or from
+    -- nixpkgs; the module README documents both. No console window appears, so
+    -- the executable runs directly.
+    local home = os.getenv("HOME") or ""
+    local imSelect = firstReadable({
+      "/opt/homebrew/bin/im-select",
+      "/usr/local/bin/im-select",
+      home .. "/.nix-profile/bin/im-select",
+      "/run/current-system/sw/bin/im-select",
+    })
+    if imSelect then
+      switchToEnglish = function()
+        rex.exec.start({ imSelect, "com.apple.keylayout.ABC" }, detached)
       end
     end
   end
@@ -42,13 +87,8 @@ rex.action {
   title = "Prefix",
   description = "Select the English layout, then open the prefix mode.",
   run = function(ctx)
-    if imHelper then
-      -- Fire and forget: waiting for the process costs about two seconds.
-      rex.exec.start({ "wscript.exe", imHelper }, {
-        stdout = false,
-        stderr = false,
-        detach = true,
-      })
+    if switchToEnglish then
+      switchToEnglish()
     end
     if ctx and ctx.client_id then
       rex.client.queue("client.mode.enter", { name = "prefix" })
