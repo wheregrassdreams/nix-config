@@ -9,7 +9,12 @@
 -- input method cannot swallow the key that follows. im-select is optional; a
 -- host without it still gets a working prefix. The Windows build is installed
 -- by hand at %USERPROFILE%\bin\im-select.exe.
+--
+-- im-select is a console program, and starting one from Rex allocates a console
+-- window that steals focus from the client. A hidden launcher script started by
+-- wscript.exe, which is a GUI program, avoids that window.
 local imSelect
+local imHelper
 do
   local home = os.getenv("USERPROFILE")
   if home then
@@ -18,6 +23,16 @@ do
     if file then
       file:close()
       imSelect = candidate
+      imHelper = home .. "\\bin\\rex-im-select.vbs"
+      local script = io.open(imHelper, "w")
+      if script then
+        script:write(
+          'CreateObject("WScript.Shell").Run """' .. imSelect .. '"" 1033", 0, False\r\n'
+        )
+        script:close()
+      else
+        imHelper = nil
+      end
     end
   end
 end
@@ -27,8 +42,14 @@ rex.action {
   title = "Prefix",
   description = "Select the English layout, then open the prefix mode.",
   run = function(ctx)
-    if imSelect then
+    if imHelper then
       -- Fire and forget: waiting for the process costs about two seconds.
+      rex.exec.start({ "wscript.exe", imHelper }, {
+        stdout = false,
+        stderr = false,
+        detach = true,
+      })
+    elseif imSelect then
       rex.exec.start({ imSelect, "1033" }, {
         stdout = false,
         stderr = false,

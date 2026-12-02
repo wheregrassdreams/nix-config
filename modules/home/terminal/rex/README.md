@@ -89,6 +89,12 @@ The switch runs through `rex.exec.start` with `detach = true` instead of
 would delay the prefix mode. The mode therefore opens at once and the layout
 follows a moment later.
 
+`im-select.exe` is a console program, and starting one from Rex allocates a
+console window that takes focus away from the client. `init.lua` therefore
+writes `%USERPROFILE%\bin\rex-im-select.vbs` while it loads, and runs it with
+`wscript.exe`: the script starts im-select with a hidden window, and wscript
+itself is a GUI program, so no console appears.
+
 ## Windows app shortcuts
 
 The Windows app keeps its own `config.ini` beside `rex.exe`, at
