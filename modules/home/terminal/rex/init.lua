@@ -49,12 +49,6 @@ rex.action {
         stderr = false,
         detach = true,
       })
-    elseif imSelect then
-      rex.exec.start({ imSelect, "1033" }, {
-        stdout = false,
-        stderr = false,
-        detach = true,
-      })
     end
     if ctx and ctx.client_id then
       rex.client.queue("client.mode.enter", { name = "prefix" })
