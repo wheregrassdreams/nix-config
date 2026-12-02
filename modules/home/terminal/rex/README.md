@@ -60,9 +60,29 @@ rex config check
 rex keymap
 ```
 
-On Windows, use `rex.exe -- config check` or `rex.exe -- keymap`. The keymap
-avoids key modes: resize keys are bound at the top level, and copy mode is
-entered with `prefix+[` and keeps Rex's built-in tmux vi keys.
+On Windows, use `rex.exe -- config check` or `rex.exe -- keymap`. The prefix is
+a one-shot key mode: `ctrl+a` enters it, Escape leaves it, and one shortcut
+leaves it automatically. Copy mode is entered with `prefix+[` and keeps Rex's
+built-in tmux vi keys.
+
+## Input method
+
+`ctrl+a` selects the English (US) layout before it opens the prefix mode,
+mirroring `terminal.tmux.inputMethod` on macOS. The switch uses
+[im-select](https://github.com/daipeihust/im-select), whose Windows build is
+not packaged here; install the x64 executable by hand:
+
+```sh
+mkdir -p /mnt/c/Users/<windows-user>/bin
+curl -L -o /mnt/c/Users/<windows-user>/bin/im-select.exe \
+  https://github.com/daipeihust/im-select/raw/master/win/out/x64/im-select.exe
+```
+
+`init.lua` looks for `%USERPROFILE%\bin\im-select.exe` while it loads and skips
+the switch when the file is absent, so the prefix keeps working without it.
+Layouts are named by Windows locale id: `1033` is English (US) and `2052` is
+Chinese (Simplified). Only English is selected; switching back stays with the
+user's usual input method shortcut.
 
 ## Windows app shortcuts
 
