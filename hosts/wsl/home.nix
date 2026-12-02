@@ -30,6 +30,7 @@ in
     flake.homeModules."terminal.shell"
     flake.homeModules."terminal.tmux"
     flake.homeModules."terminal.tools"
+    flake.homeModules."terminal.rex"
     flake.homeModules."dev.kubernetes"
     flake.homeModules."dev.ci"
     flake.homeModules."dev.tools"
@@ -81,6 +82,11 @@ in
     };
     terminal.tools = {
       television.enable = true;
+    };
+    terminal.rex = {
+      enable = true;
+      configPath = "/mnt/c/Users/zhiyang/AppData/Roaming/rex/init.lua";
+      cli.command = "rex.exe";
     };
     git = {
       lazygit.enable = true;
