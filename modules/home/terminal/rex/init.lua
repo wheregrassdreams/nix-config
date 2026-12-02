@@ -94,3 +94,11 @@ for _, binding in ipairs(bindings) do
     args = binding[3],
   })
 end
+
+-- Digit keys show a tab by its number, like tmux's window indexes.
+for index = 1, 9 do
+  rex.bind("prefix/" .. index, "pre", {
+    action = "client.tab.goto",
+    args = { index = index },
+  })
+end
