@@ -28,100 +28,69 @@ rex.action {
   description = "Select the English layout, then open the prefix mode.",
   run = function(ctx)
     if imSelect then
-      rex.exec({ imSelect, "1033" }, {
+      -- Fire and forget: waiting for the process costs about two seconds.
+      rex.exec.start({ imSelect, "1033" }, {
         stdout = false,
         stderr = false,
-        timeout = 1,
+        detach = true,
       })
     end
     if ctx and ctx.client_id then
-      rex.client.queue("client.mode.enter", {
-        name = "prefix",
-        once = true,
-      })
+      rex.client.queue("client.mode.enter", { name = "prefix" })
+    end
+  end,
+}
+
+-- Runs one client action and leaves the prefix mode, like a tmux prefix table.
+rex.action {
+  name = "pre",
+  title = "Run prefix command",
+  args = {
+    action = "string",
+    args = "object?",
+  },
+  run = function(ctx, argv)
+    if ctx and ctx.client_id then
+      rex.client.queue(argv.action, argv.args)
+      rex.client.queue("client.mode.exit", {})
     end
   end,
 }
 
 rex.bind("ctrl+a", "prefix")
 
--- Tabs: n/p move down/up the tab list, Tab opens Rex's go-to picker.
-rex.bind("prefix/n", "client.tab.next")
-rex.bind("prefix/p", "client.tab.previous")
-rex.bind("prefix/tab", "pane.go_to")
-rex.bind("prefix/shift+n", "session.new")
-rex.bind("prefix/shift+x", "client.tab.close")
-rex.bind("prefix/r", "client.tab.rename")
-rex.bind("prefix/shift+r", "session.rename")
+local bindings = {
+  { "n", "client.tab.new" },
+  { "tab", "pane.go_to" },
+  { "shift+n", "session.new" },
+  { "shift+x", "client.tab.close" },
+  { "r", "client.tab.rename" },
+  { "shift+r", "session.rename" },
+  { "shift+\\", "pane.split", { direction = "right" } },
+  { "\\", "pane.split", { direction = "down" } },
+  { "h", "pane.focus", { direction = "left" } },
+  { "j", "pane.focus", { direction = "down" } },
+  { "k", "pane.focus", { direction = "up" } },
+  { "l", "pane.focus", { direction = "right" } },
+  { "left", "pane.resize", { direction = "left", amount = 5 } },
+  { "right", "pane.resize", { direction = "right", amount = 5 } },
+  { "up", "pane.resize", { direction = "up", amount = 5 } },
+  { "down", "pane.resize", { direction = "down", amount = 5 } },
+  { "shift+h", "pane.resize", { direction = "left", amount = 5 } },
+  { "shift+j", "pane.resize", { direction = "down", amount = 5 } },
+  { "shift+k", "pane.resize", { direction = "up", amount = 5 } },
+  { "shift+l", "pane.resize", { direction = "right", amount = 5 } },
+  { "enter", "pane.zoom" },
+  { "x", "pane.close" },
+  { "[", "pane.copy_mode.enter" },
+  { "]", "pane.paste" },
+  { "s", "session.switch" },
+  { "ctrl+a", "pane.send_key", { key = "ctrl+a" } },
+}
 
--- Split panes
-rex.bind("prefix/shift+\\", "pane.split", {
-  direction = "right",
-})
-rex.bind("prefix/\\", "pane.split", {
-  direction = "down",
-})
-
--- Vim-style pane navigation
-rex.bind("prefix/h", "pane.focus", {
-  direction = "left",
-})
-rex.bind("prefix/j", "pane.focus", {
-  direction = "down",
-})
-rex.bind("prefix/k", "pane.focus", {
-  direction = "up",
-})
-rex.bind("prefix/l", "pane.focus", {
-  direction = "right",
-})
-
--- Resize panes: tmux's arrow keys plus shift+hjkl
-rex.bind("prefix/left", "pane.resize", {
-  direction = "left",
-  amount = 5,
-})
-rex.bind("prefix/right", "pane.resize", {
-  direction = "right",
-  amount = 5,
-})
-rex.bind("prefix/up", "pane.resize", {
-  direction = "up",
-  amount = 5,
-})
-rex.bind("prefix/down", "pane.resize", {
-  direction = "down",
-  amount = 5,
-})
-rex.bind("prefix/shift+h", "pane.resize", {
-  direction = "left",
-  amount = 5,
-})
-rex.bind("prefix/shift+j", "pane.resize", {
-  direction = "down",
-  amount = 5,
-})
-rex.bind("prefix/shift+k", "pane.resize", {
-  direction = "up",
-  amount = 5,
-})
-rex.bind("prefix/shift+l", "pane.resize", {
-  direction = "right",
-  amount = 5,
-})
-
--- Zoom and close
-rex.bind("prefix/enter", "pane.zoom")
-rex.bind("prefix/x", "pane.close")
-
--- Copy mode, tmux style: prefix+[ enters, prefix+] pastes
-rex.bind("prefix/[", "pane.copy_mode.enter")
-rex.bind("prefix/]", "pane.paste")
-
--- Sessions
-rex.bind("prefix/s", "session.switch")
-
--- Send Ctrl+A to the terminal
-rex.bind("prefix/ctrl+a", "pane.send_key", {
-  key = "ctrl+a",
-})
+for _, binding in ipairs(bindings) do
+  rex.bind("prefix/" .. binding[1], "pre", {
+    action = binding[2],
+    args = binding[3],
+  })
+end

@@ -84,6 +84,11 @@ Layouts are named by Windows locale id: `1033` is English (US) and `2052` is
 Chinese (Simplified). Only English is selected; switching back stays with the
 user's usual input method shortcut.
 
+The switch runs through `rex.exec.start` with `detach = true` instead of
+`rex.exec`: waiting for the process costs about two seconds on Windows, which
+would delay the prefix mode. The mode therefore opens at once and the layout
+follows a moment later.
+
 ## Windows app shortcuts
 
 The Windows app keeps its own `config.ini` beside `rex.exe`, at
