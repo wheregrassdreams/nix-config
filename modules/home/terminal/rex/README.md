@@ -22,14 +22,16 @@ multiplexer (Superlogical, closed beta).
     current. It is opt-in because it writes into the home directory of the
     environment that owns the CLI.
 
+- The CLI on `PATH`, only when `my.terminal.rex.cli.package` is set. The MacBook
+  host wraps the executable inside the installed app bundle, trying both
+  `Rex.app` and `Rex Beta.app`, so the hooks above work after a switch.
+
 ## What is not managed
 
-The GUI app and its CLI. Rex is a closed beta that is not available from a
-public download, and on macOS the CLI ships inside the app bundle. There is no
-Homebrew cask and no nixpkgs package, so this module does not install or probe
-the app.
-
-If you have a CLI and want it on `PATH`, provide it explicitly:
+The GUI app. Rex is a closed beta that is not available from a public download,
+and on macOS the CLI ships inside the app bundle. There is no Homebrew cask and
+no nixpkgs package, so this module does not install the app. It can still put
+the bundle's executable on `PATH` through `cli.package`:
 
 ```nix
 my.terminal.rex.cli.package = pkgs.writeShellScriptBin "rex" ''

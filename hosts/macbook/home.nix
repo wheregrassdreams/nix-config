@@ -262,7 +262,23 @@
       media.enable = true;
     };
 
-    terminal.rex.enable = true;
+    terminal.rex = {
+      enable = true;
+
+      # The app is a closed beta, so the module installs no app and no CLI.
+      # Wrap the CLI inside the installed bundle: this keeps `rex` on PATH and
+      # lets the activation hooks reload the config after a switch.
+      cli.package = pkgs.writeShellScriptBin "rex" ''
+        for app in /Applications/Rex.app "/Applications/Rex Beta.app"; do
+          binary="$app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+          if [ -x "$binary" ]; then
+            exec "$binary" "$@"
+          fi
+        done
+        printf '%s\n' "rex: no Rex app bundle in /Applications; install the Rex beta DMG" >&2
+        exit 127
+      '';
+    };
 
     git = {
       lazygit.enable = true;
