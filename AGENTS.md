@@ -97,5 +97,7 @@ must be followed by host-appropriate boot, service, and recovery verification.
 ## Secrets and non-Nix assets
 
 Use SOPS/age for secrets and never add plaintext credentials. Neovim remains a
-manual symlink from `resources/nvim`. Windows configuration is out of scope;
-do not add it here.
+manual symlink from `resources/nvim`. Windows itself is out of scope: do not
+manage the OS here. The exception is a WSL host installing one declared Windows
+application's config file under `/mnt/c`, as `terminal.rex` does, because that
+app cannot read a path inside the WSL filesystem.
